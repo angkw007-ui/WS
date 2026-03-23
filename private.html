@@ -485,7 +485,7 @@ let unsubCats,unsubLinks,unsubClicks;
 
 /* ════ 접근 제어 ══════════════════════════════════════════
    1순위: URL ?key=TOKEN  → 자동 입장 + 세션 저장
-   2순위: sessionStorage 에 이미 저장됨 → 자동 입장
+   2순위: localStorage 에 이미 저장됨 → 자동 입장
    3순위: 비밀번호 직접 입력
 ════════════════════════════════════════════════════════ */
 const SESSION_KEY='cc_access_v1';
@@ -495,7 +495,7 @@ function checkAccess(){
   const params=new URLSearchParams(location.search);
   const token=params.get('key');
   if(token===LINK_TOKEN){
-    sessionStorage.setItem(SESSION_KEY,'yes');
+    localStorage.setItem(SESSION_KEY,'yes');
     // URL에서 key 파라미터 제거 (주소창 깔끔하게)
     const clean=location.pathname+(location.hash||'');
     history.replaceState(null,'',clean);
@@ -503,7 +503,7 @@ function checkAccess(){
     return;
   }
   // 세션 유지
-  if(sessionStorage.getItem(SESSION_KEY)==='yes'){
+  if(localStorage.getItem(SESSION_KEY)==='yes'){
     unlock();
     return;
   }
