@@ -402,7 +402,10 @@ main{max-width:1280px;margin:0 auto;padding:2rem 2rem 5rem;}
       <input class="form-input" id="fUrl" placeholder="https://…"/>
     </div>
     <div class="form-group">
-      <label class="form-label">분야 <span style="color:var(--rose)">*</span></label>
+      <label class="form-label" style="display:flex;align-items:center;justify-content:space-between">
+        <span>분야 <span style="color:var(--rose)">*</span></span>
+        <button type="button" onclick="openAddCatFromLink()" style="background:none;border:none;color:var(--accent);font-size:.78rem;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;padding:2px 6px;border-radius:5px;transition:background .15s;" onmouseover="this.style.background='var(--accent-l)'" onmouseout="this.style.background='none'">＋ 새 분야 만들기</button>
+      </label>
       <select class="form-select" id="fCat"></select>
     </div>
     <div class="form-group">
@@ -575,7 +578,7 @@ function renderTabs(){
     const n=links.filter(l=>l.catId===c.id&&matchQ(l,q)).length,act=activeTab===c.id;
     h+=`<button class="tab ${act?'active':''}" onclick="setTab('${c.id}')" style="${act?`background:${c.color};box-shadow:0 2px 8px ${c.color}44`:''}">${c.name} <span class="badge">${n}</span></button>`;
   });
-  if(editMode)h+=`<button class="tab-add-btn" onclick="openAddCat()">+ 분야 추가</button>`;
+  if(isAdmin)h+=`<button class="tab-add-btn" onclick="openAddCat()">＋ 분야 추가</button>`;
   bar.innerHTML=h;
 }
 function matchQ(l,q){if(!q)return true;return(l.name+l.url+(l.desc||'')).toLowerCase().includes(q);}
@@ -703,7 +706,44 @@ function buildColorRow(){document.getElementById('colorRow').innerHTML=PALETTE.m
 window.pickColor=c=>{selColor=c;buildColorRow();};
 window.openAddCat=()=>{editingCatId=null;selColor=PALETTE[0];document.getElementById('catModalTitle').textContent='분야 추가';document.getElementById('fCatName').value='';buildColorRow();openM('catModal');};
 window.openEditCat=id=>{const c=categories.find(x=>x.id===id);if(!c)return;editingCatId=id;selColor=c.color;document.getElementById('catModalTitle').textContent='분야 수정';document.getElementById('fCatName').value=c.name;buildColorRow();openM('catModal');};
-window.saveCat=async()=>{const name=document.getElementById('fCatName').value.trim();if(!name){toast('분야 이름을 입력하세요','error');return;}try{if(editingCatId){await setDoc(doc(db,P+'categories',editingCatId),{name,color:selColor},{merge:true});toast('수정되었습니다 ✓');}else{await addDoc(collection(db,P+'categories'),{name,color:selColor,order:categories.length});toast('분야가 추가되었습니다 ✓');}closeModal('catModal');}catch(e){toast('오류','error');}};
+let returnToLink = false; // 링크 모달에서 분야 모달 열었을 때 true
+
+window.openAddCatFromLink=()=>{
+  returnToLink=true;
+  editingCatId=null;selColor=PALETTE[0];
+  document.getElementById('catModalTitle').textContent='새 분야 만들기';
+  document.getElementById('fCatName').value='';
+  buildColorRow();
+  closeModal('linkModal');
+  openM('catModal');
+};
+
+window.saveCat=async()=>{
+  const name=document.getElementById('fCatName').value.trim();
+  if(!name){toast('분야 이름을 입력하세요','error');return;}
+  try{
+    if(editingCatId){
+      await setDoc(doc(db,P+'categories',editingCatId),{name,color:selColor},{merge:true});
+      toast('수정되었습니다 ✓');
+    }else{
+      const ref=await addDoc(collection(db,P+'categories'),{name,color:selColor,order:categories.length});
+      toast('분야 "'+name+'" 추가됨 ✓');
+      // 링크 모달에서 왔으면 새 분야 선택된 채로 돌아가기
+      if(returnToLink){
+        closeModal('catModal');
+        returnToLink=false;
+        setTimeout(()=>{
+          openM('linkModal');
+          // 새로 만든 분야 선택
+          setTimeout(()=>{ document.getElementById('fCat').value=ref.id; },100);
+        },150);
+        return;
+      }
+    }
+    closeModal('catModal');
+    returnToLink=false;
+  }catch(e){toast('오류','error');}
+};
 window.deleteCat=async id=>{const c=categories.find(x=>x.id===id),n=links.filter(l=>l.catId===id).length;if(!confirm(`"${c?.name}" 분야 삭제? 링크 ${n}개도 삭제됩니다.`))return;try{await deleteDoc(doc(db,P+'categories',id));for(const l of links.filter(x=>x.catId===id))await deleteDoc(doc(db,P+'links',l.id));if(activeTab===id)activeTab='all';toast('삭제되었습니다');}catch(e){toast('오류','error');}};
 
 /* ════ HELPERS ═══════════════════════════════════════════ */
